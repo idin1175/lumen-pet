@@ -47,6 +47,11 @@
       opacity:.9; pointer-events:none;
     }
     #face { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:var(--gap); transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y)),0); transition:gap .45s cubic-bezier(.2,.8,.2,1), transform .65s cubic-bezier(.16,1,.3,1); }
+    #head-stars { position:absolute; z-index:3; left:50%; top:50%; width:0; height:0; opacity:0; pointer-events:none; }
+    .dizzy #head-stars { opacity:1; animation:star-orbit 2.6s linear infinite; }
+    .head-star { position:absolute; left:-5px; top:-86px; color:var(--eye); font-size:11px; line-height:1; text-shadow:0 0 12px rgba(var(--eye-rgb),.55); }
+    .head-star:nth-child(2) { left:25px; top:-75px; }
+    .head-star:nth-child(3) { left:-28px; top:-75px; }
     #lens { display:none; position:absolute; z-index:2; left:calc(50% - 122px); top:50%; width:74px; height:74px; margin-top:-54px; border:1px solid rgba(var(--eye-rgb),.62); border-radius:50%; background:rgba(var(--eye-rgb),.035); box-shadow:0 0 22px rgba(var(--eye-rgb),.09), inset 0 0 18px rgba(var(--eye-rgb),.055); pointer-events:none; }
     #lens::after { content:""; position:absolute; width:32px; height:1px; right:-24px; bottom:-11px; background:rgba(var(--eye-rgb),.62); transform:rotate(48deg); transform-origin:left center; border-radius:4px; }
     .eye {
@@ -79,11 +84,10 @@
     .dazed .eye:last-child { transform:rotate(11deg) scaleY(.68); }
     .dazed .eye:first-child, .dazed .eye:last-child { opacity:.015; }
     .dazed #face { animation:rebound .62s cubic-bezier(.2,.9,.25,1.14) 1; }
-    .spin #face { animation:spin .95s cubic-bezier(.5,0,.4,1) 1; }
-    .spin .eye { --squash:.7; }
+    .dizzy .eye { --squash:.78; }
     .wink .eye:last-child { height:5px; --squash:.8; }
     .shiver #face { animation:shiver .45s ease-in-out 3; }
-    @keyframes spin { 0%{transform:rotate(0) scale(1)} 42%{transform:rotate(210deg) scale(.78)} 100%{transform:rotate(360deg) scale(1)} }
+    @keyframes star-orbit { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
     @keyframes shiver { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-12px)} 75%{transform:translateX(12px)} }
     @keyframes rebound { 0%,100%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y)),0)} 24%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y) - 42px),0)} 52%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y) + 8px),0)} 76%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y) - 9px),0)} }
     @keyframes soft-glow { from{box-shadow:0 0 24px rgba(var(--eye-rgb),.13),0 0 72px rgba(var(--eye-rgb),.035)} to{box-shadow:0 0 31px rgba(var(--eye-rgb),.2),0 0 88px rgba(var(--eye-rgb),.065)} }
@@ -157,7 +161,7 @@
 </head>
 <body>
   <main id="stage" aria-label="Lumen 대기 화면">
-    <div id="face" aria-hidden="true"><span class="eye"></span><span class="eye"></span><span id="lens"></span></div>
+    <div id="face" aria-hidden="true"><span class="eye"></span><span class="eye"></span><span id="lens"></span></div><div id="head-stars" aria-hidden="true"><span class="head-star">✦</span><span class="head-star">✦</span><span class="head-star">✦</span></div>
     <div id="status" aria-live="polite"></div>
     <div id="caption" aria-live="polite"></div>
     <span class="tap-hint">화면을 세 번 누르면 설정이 열립니다.</span>
@@ -563,13 +567,13 @@
     });
     let touchX=0,touchY=0,touchAt=0;
     stage.addEventListener('touchstart',e=>{const t=e.touches[0];touchX=t.clientX;touchY=t.clientY;touchAt=Date.now();},{passive:true});
-    stage.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(Date.now()-touchAt<1100&&Math.hypot(t.clientX-touchX,t.clientY-touchY)>80){doShake();}},{passive:true});
 
     function doImpact(){if(Date.now()-state.motionLast<1800)return;state.motionLast=Date.now();setStatus('');setExpression('dazed',1000);chirp('bonk');caption('Ah!!',800);say('Ah!!',{pitch:1.35,rate:1.1});setTimeout(()=>{setExpression('sad',1500);},520);setTimeout(()=>setExpression(''),2150);}
-    function doShake(){if(Date.now()-state.motionLast<2500)return;state.motionLast=Date.now();setExpression('shiver');caption('Woooahhh........',1500);chirp('spin');say('Woooahhh........',{pitch:.75,rate:.75});setTimeout(()=>{setExpression('spin',1100);},650);setTimeout(()=>setExpression('sad',1100),1850);setTimeout(()=>setExpression(''),3000);}
+    function doShake(){if(Date.now()-state.motionLast<2500)return;state.motionLast=Date.now();setExpression('shiver');caption('Woooahhh........',1500);chirp('spin');say('Woooahhh........',{pitch:.75,rate:.75});setTimeout(()=>{setExpression('dizzy',2300);},450);setTimeout(()=>setExpression('sad',1100),2800);setTimeout(()=>setExpression(''),3900);}
     function enableSensors(){
       if(!('DeviceMotionEvent'in window))return;
-      const listen=()=>window.addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.hypot(a.x||0,a.y||0,a.z||0);if(mag>24)doImpact();else if(mag>17&&Date.now()-state.motionLast>2300)doShake();},{passive:true});
+      let lastTurn=0;
+      const listen=()=>window.addEventListener('devicemotion',e=>{const a=e.acceleration;const accel=a&&[a.x,a.y,a.z].every(Number.isFinite)?Math.hypot(a.x,a.y,a.z):null;const r=e.rotationRate;const gyro=r?Math.hypot(r.alpha||0,r.beta||0,r.gamma||0):0;const now=Date.now();if(accel!==null&&accel>19){doImpact();return;}if(gyro>115&&now-lastTurn>2800){lastTurn=now;doShake();}},{passive:true});
       if(typeof DeviceMotionEvent.requestPermission==='function'){document.addEventListener('pointerdown',async()=>{try{if(await DeviceMotionEvent.requestPermission()==='granted')listen();}catch{}},{once:true});}else listen();
     }
     function initVoices(){if(!('speechSynthesis'in window))return;state.voices=speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{state.voices=speechSynthesis.getVoices();if(state.page==='voice')renderPage('voice');};}
