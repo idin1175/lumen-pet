@@ -500,7 +500,7 @@
       return rec;
     }
     function normalize(s=''){return s.toLowerCase().replace(/[\s.,!?~"']/g,'').replace(/lumen/g,'루멘');}
-    function isWakePhrase(s){const n=normalize(s);return n.includes('헤이루멘')||n.includes('hey루멘')||n.includes('루멘');}
+    function isWakePhrase(s){const n=normalize(s);return n.includes('헤이루멘')||n.includes('hey루멘');}
     async function startWake() {
       if(state.recognitionActive)return true;
       if(!navigator.mediaDevices?.getUserMedia){if(state.page==='handsfree')$('#handsfree-message').textContent='마이크를 사용할 수 있는 브라우저에서 열어주세요.';return false;}
