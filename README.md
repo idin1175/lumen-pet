@@ -4,7 +4,7 @@ Kan is a full-screen voice companion interface for GitHub Pages. It uses Firebas
 
 ## What runs in the browser
 
-- Ten light segments fill around the large eye symbol while the microphone is connected.
+- The ten-segment ring appears only while speech is being recognized, then fills one segment at a time. The eyes keep a fixed width and move toward the pointer; their pill shape becomes a tight `><` when hurt, `^^` when happy, and a drooping `ㅠㅠ` when sad.
 - The four wake phrases are `Hey Kan`, `Hi Kan`, `헤이 칸`, and `하이칸`.
 - A short-lived Realtime token is issued by an authenticated, App Check protected Firebase function. The permanent OpenAI API key stays in Google Secret Manager.
 - Voice conversations use `gpt-realtime-2.1-mini`; live web search uses the Responses API with `gpt-6.2-astra` and the hosted web search tool.
