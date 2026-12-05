@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050607">
+  <title>Lumen</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050607;
+      --eye: #f5f7f7;
+      --eye-rgb: 245,247,247;
+      --ink: #f4f5f5;
+      --muted: #777b80;
+      --line: rgba(255,255,255,.10);
+      --panel: rgba(17,19,21,.94);
+      --gap: 58px;
+      --eye-width: 112px;
+      --eye-height: 25px;
+      --tilt: 0deg;
+      --lift: 0px;
+      --look-x: 0px;
+      --look-y: 0px;
+      --glow: .18;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display:none !important; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--bg); }
+    body { touch-action: manipulation; }
+    button, input, select { font:inherit; }
+    button { color:inherit; }
+    #stage {
+      position:fixed; inset:0; overflow:hidden; display:grid; place-items:center;
+      background: radial-gradient(ellipse 38% 24% at 50% 48%, rgba(var(--eye-rgb),.038), transparent 75%), var(--bg);
+      user-select:none; -webkit-tap-highlight-color:transparent;
+    }
+    #stage::before {
+      content:""; position:absolute; width:min(72vw,620px); aspect-ratio:1; border-radius:50%;
+      background:radial-gradient(circle, rgba(var(--eye-rgb),.018), transparent 69%);
+      opacity:.9; pointer-events:none;
+    }
+    #face { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:var(--gap); transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y)),0); transition:gap .45s cubic-bezier(.2,.8,.2,1), transform .65s cubic-bezier(.16,1,.3,1); }
+    #lens { display:none; position:absolute; z-index:2; left:calc(50% - 122px); top:50%; width:74px; height:74px; margin-top:-54px; border:1px solid rgba(var(--eye-rgb),.62); border-radius:50%; background:rgba(var(--eye-rgb),.035); box-shadow:0 0 22px rgba(var(--eye-rgb),.09), inset 0 0 18px rgba(var(--eye-rgb),.055); pointer-events:none; }
+    #lens::after { content:""; position:absolute; width:32px; height:1px; right:-24px; bottom:-11px; background:rgba(var(--eye-rgb),.62); transform:rotate(48deg); transform-origin:left center; border-radius:4px; }
+    .eye {
+      position:relative; display:block; width:var(--eye-width); height:var(--eye-height);
+      border-radius:100% 100% 100% 100% / 68% 68% 68% 68%;
+      background:linear-gradient(180deg, color-mix(in srgb, var(--eye) 96%, white), var(--eye));
+      box-shadow:0 0 26px rgba(var(--eye-rgb),var(--glow)), 0 0 76px rgba(var(--eye-rgb),calc(var(--glow) * .30));
+      transform:rotate(var(--tilt)) scaleY(var(--squash,1));
+      transition:width .42s cubic-bezier(.2,.8,.2,1), height .42s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1), border-radius .32s ease, opacity .12s ease, background .3s ease;
+      will-change:transform,width,height;
+      animation:soft-glow 7s ease-in-out infinite alternate;
+    }
+    .eye::after { content:""; position:absolute; inset:2px 9px auto; height:1px; border-radius:50%; background:rgba(255,255,255,.58); opacity:.34; }
+    #status { position:absolute; top:calc(50% + 76px); left:0; width:100%; text-align:center; color:#33383d; font-size:12px; letter-spacing:.16em; font-weight:500; transition:opacity .25s; }
+    #caption { position:absolute; top:calc(50% + 112px); left:8%; width:84%; min-height:20px; text-align:center; color:#9da1a5; font-size:13px; letter-spacing:.03em; opacity:0; transition:opacity .25s; }
+    #caption.show { opacity:.78; }
+    .tap-hint { position:absolute; bottom:calc(env(safe-area-inset-bottom) + 20px); color:rgba(255,255,255,.015); font-size:1px; pointer-events:none; }
+    .listening .eye { width:124px; height:40px; --glow:.28; }
+    .thinking .eye:first-child { --squash:.82; }
+    .thinking .eye:last-child { --squash:1.12; }
+    .searching #face { gap:38px; transform:translate3d(calc(var(--look-x) + 5vw),calc(var(--lift) + var(--look-y)),0); }
+    .searching #lens { display:block; }
+    .searching .eye:first-child { width:140px; height:53px; }
+    .searching .eye:last-child { width:87px; height:21px; opacity:.78; }
+    .smile .eye { height:17px; --squash:.7; }
+    .sad .eye { height:15px; --squash:.67; }
+    .sad .eye:first-child { transform:rotate(7deg) scaleY(var(--squash)); }
+    .sad .eye:last-child { transform:rotate(-7deg) scaleY(var(--squash)); }
+    .dazed .eye:first-child { transform:rotate(-14deg) scaleY(.5); opacity:.1; }
+    .dazed .eye:last-child { transform:rotate(11deg) scaleY(.68); }
+    .dazed .eye:first-child, .dazed .eye:last-child { opacity:.015; }
+    .dazed #face { animation:rebound .62s cubic-bezier(.2,.9,.25,1.14) 1; }
+    .spin #face { animation:spin .95s cubic-bezier(.5,0,.4,1) 1; }
+    .spin .eye { --squash:.7; }
+    .wink .eye:last-child { height:5px; --squash:.8; }
+    .shiver #face { animation:shiver .45s ease-in-out 3; }
+    @keyframes spin { 0%{transform:rotate(0) scale(1)} 42%{transform:rotate(210deg) scale(.78)} 100%{transform:rotate(360deg) scale(1)} }
+    @keyframes shiver { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-12px)} 75%{transform:translateX(12px)} }
+    @keyframes rebound { 0%,100%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y)),0)} 24%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y) - 42px),0)} 52%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y) + 8px),0)} 76%{transform:translate3d(var(--look-x),calc(var(--lift) + var(--look-y) - 9px),0)} }
+    @keyframes soft-glow { from{box-shadow:0 0 24px rgba(var(--eye-rgb),.13),0 0 72px rgba(var(--eye-rgb),.035)} to{box-shadow:0 0 31px rgba(var(--eye-rgb),.2),0 0 88px rgba(var(--eye-rgb),.065)} }
+
+    .overlay { position:fixed; inset:0; z-index:5; display:none; overflow-y:auto; background:rgba(5,6,7,.98); padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 28px); animation:appear .22s ease both; }
+    .overlay.open { display:block; }
+    @keyframes appear { from{opacity:0} to{opacity:1} }
+    .page { width:min(100%,510px); margin:0 auto; min-height:100%; }
+    .topbar { display:grid; grid-template-columns:40px 1fr 40px; align-items:center; min-height:42px; margin-bottom:24px; }
+    .topbar h1 { margin:0; text-align:center; font-size:15px; font-weight:500; letter-spacing:.04em; }
+    .back, .icon-button { width:38px; height:38px; border:0; background:transparent; color:#dfe1e2; display:grid; place-items:center; cursor:pointer; border-radius:50%; }
+    .back { justify-self:start; font-size:23px; font-weight:300; }
+    .back:hover, .icon-button:hover { background:rgba(255,255,255,.07); }
+    .subtle { color:var(--muted); font-size:13px; line-height:1.55; }
+    .settings-list { display:flex; flex-direction:column; border-top:1px solid var(--line); }
+    .setting-row { min-height:60px; border:0; border-bottom:1px solid var(--line); padding:0 3px; background:transparent; display:flex; align-items:center; justify-content:space-between; gap:16px; text-align:left; cursor:pointer; color:#e7e8e8; font-size:14px; }
+    .setting-row::after { content:"›"; color:#666b70; font-size:20px; font-weight:300; }
+    .setting-row:hover { color:white; }
+    .row-note { color:#74797e; font-size:12px; margin-left:auto; text-align:right; }
+    .section-label { margin:27px 0 12px; color:#777c80; font-size:11px; letter-spacing:.13em; text-transform:uppercase; }
+    .card { border:1px solid var(--line); border-radius:16px; padding:16px; background:rgba(255,255,255,.025); margin:14px 0; }
+    .card p:first-child { margin-top:0; }
+    .card p:last-child { margin-bottom:0; }
+    .field { width:100%; min-height:46px; padding:12px 13px; border:1px solid rgba(255,255,255,.13); border-radius:10px; background:#0d0f10; color:#f1f2f2; outline:none; }
+    .field:focus { border-color:rgba(255,255,255,.45); }
+    .field::placeholder { color:#656a6e; }
+    .form-stack { display:grid; gap:10px; }
+    .button { border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.08); color:#f3f4f4; border-radius:11px; padding:12px 15px; min-height:44px; cursor:pointer; transition:background .2s,border-color .2s,transform .2s; }
+    .button:hover { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28); }
+    .button:active { transform:scale(.985); }
+    .button.primary { background:#e9ebeb; color:#101112; border-color:#e9ebeb; }
+    .button.quiet { background:transparent; }
+    .button.danger { color:#e5a4a4; border-color:rgba(229,164,164,.28); background:transparent; }
+    .button-row { display:flex; gap:9px; flex-wrap:wrap; margin-top:13px; }
+    .switch { width:42px; height:24px; padding:3px; border:0; border-radius:999px; background:#373b3e; cursor:pointer; flex:none; transition:background .2s; }
+    .switch::after { content:""; display:block; width:18px; height:18px; border-radius:50%; background:#b2b6b8; transition:transform .2s,background .2s; }
+    .switch.on { background:#e5e8e8; }
+    .switch.on::after { transform:translateX(18px); background:#282b2c; }
+    .toggle-row { display:flex; justify-content:space-between; align-items:center; gap:14px; min-height:52px; border-bottom:1px solid var(--line); font-size:14px; }
+    .toggle-row:last-child { border-bottom:0; }
+    .swatches { display:grid; grid-template-columns:repeat(5,1fr); gap:11px; margin:15px 0 4px; }
+    .swatch { aspect-ratio:1; border-radius:50%; border:2px solid transparent; cursor:pointer; box-shadow:0 0 18px rgba(255,255,255,.08); }
+    .swatch.selected { border-color:#f3f4f4; outline:1px solid #33383b; outline-offset:3px; }
+    .swatch.bg-swatch { border-radius:11px; aspect-ratio:1.25; box-shadow:none; }
+    .range-row { margin:18px 0; }
+    .range-row label { display:flex; justify-content:space-between; color:#b7bbbd; font-size:13px; margin-bottom:10px; }
+    input[type=range] { width:100%; accent-color:#eceeee; }
+    .people-list { display:grid; gap:9px; margin-top:15px; }
+    .person { display:flex; align-items:center; gap:12px; padding:9px; border:1px solid var(--line); border-radius:12px; color:#e8e9e9; font-size:13px; }
+    .person img { width:44px; height:44px; border-radius:9px; object-fit:cover; background:#17191b; }
+    .person button { margin-left:auto; border:0; background:transparent; color:#7c8286; padding:8px; cursor:pointer; }
+    .camera { width:100%; max-height:300px; aspect-ratio:4/3; object-fit:cover; background:#0b0d0e; border:1px solid var(--line); border-radius:15px; transform:scaleX(-1); }
+    .meter { height:4px; display:grid; grid-template-columns:repeat(10,1fr); gap:5px; margin:18px 0; }
+    .meter span { border-radius:4px; background:#292d30; transition:background .2s; }
+    .meter span.done { background:#eef0f0; }
+    .status-message { min-height:20px; color:#8b9094; font-size:12px; line-height:1.5; margin:11px 0 0; }
+    .status-message.error { color:#d19d9d; }
+    .status-message.success { color:#a8bdb1; }
+    .divider { height:1px; background:var(--line); margin:22px 0; }
+    .modal-shade { position:fixed; inset:0; z-index:8; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.66); backdrop-filter:blur(9px); }
+    .modal-shade.open { display:flex; }
+    .dialog { width:min(100%,420px); border:1px solid rgba(255,255,255,.12); border-radius:19px; padding:20px; background:#111315; box-shadow:0 24px 100px rgba(0,0,0,.55); animation:appear .18s ease; }
+    .dialog h2 { margin:2px 0 9px; font-size:16px; font-weight:500; }
+    .dialog .subtle { margin:0 0 16px; }
+    .dialog .topbar { margin:0 0 18px; }
+    .dialog .camera { margin-bottom:12px; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (max-width:520px) { :root { --gap:44px; --eye-width:92px; --eye-height:21px; } #status{top:calc(50% + 64px)} #caption{top:calc(50% + 95px)} }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="Lumen 대기 화면">
+    <div id="face" aria-hidden="true"><span class="eye"></span><span class="eye"></span><span id="lens"></span></div>
+    <div id="status" aria-live="polite"></div>
+    <div id="caption" aria-live="polite"></div>
+    <span class="tap-hint">화면을 세 번 누르면 설정이 열립니다.</span>
+  </main>
+
+  <section id="settings" class="overlay" aria-label="설정">
+    <div class="page">
+      <header class="topbar"><button class="back" data-back aria-label="뒤로">‹</button><h1 id="page-title">설정</h1><span></span></header>
+      <div id="page-content"></div>
+    </div>
+  </section>
+
+  <section id="modal-shade" class="modal-shade" aria-modal="true" role="dialog"></section>
+  <audio id="silent-audio" loop playsinline class="sr-only"></audio>
+
+  <script type="module">
+    const $ = (selector, root=document) => root.querySelector(selector);
+    const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+    const stage = $('#stage'), settings = $('#settings'), pageContent = $('#page-content'), pageTitle = $('#page-title'), shade = $('#modal-shade');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const state = {
+      page:'home', returnPage:'home', expression:'', statusTimer:0, captionTimer:0, tapTimes:[], recognition:null,
+      recognitionActive:false, wakeReady:false, speaking:false, voices:[], selectedVoice:'', pitch:1.18, rate:.96,
+      micEnabled:false, soundEnabled:true, recognitionSound:true, wakeCount:0, wakeSetup:false, pauseRecognition:false,
+      cameraStream:null, faceDetector:null, motionLast:0, gyroLast:null, auth:null, authFns:null, firebaseApp:null,
+      firebaseConfig:null, emailMode:'signin', human:null, humanPromise:null, recognitionStream:null,
+      recognitionVideo:null, faceLoopTimer:0, faceLoopBusy:false, faceRecognitionActive:false,
+      faceMatchCandidate:'', faceMatchCount:0, lastFaceGreeting:{id:'',at:0}, reminderTimers:new Map(),
+      faceMessage:'', wakeConfidenceSamples:[], wakeConfidenceThreshold:0,
+    };
+    const localGet = (key, fallback) => { try { const x=localStorage.getItem(key); return x===null?fallback:JSON.parse(x); } catch { return fallback; } };
+    const localSet = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { setMessage('저장 공간이 부족해요.',true); } };
+    const currentId = () => state.auth?.currentUser?.uid || 'local';
+    const peopleKey = () => `lumen.people.${currentId()}`;
+    const people = () => localGet(peopleKey(), []);
+    const pref = (key, fallback) => localGet(`lumen.pref.${key}`, fallback);
+
+    const eyeColors = [
+      {name:'눈부신 흰색', value:'#f5f7f7'}, {name:'하늘색', value:'#bfeaff'}, {name:'연보라', value:'#dfd2ff'},
+      {name:'산호색', value:'#ffd1d0'}, {name:'민트색', value:'#c9ffe8'}
+    ];
+    const bgColors = [
+      {name:'검정', value:'#050607'}, {name:'먹색', value:'#101316'}, {name:'짙은 남색', value:'#07101b'},
+      {name:'자주빛 검정', value:'#130c14'}, {name:'짙은 초록', value:'#09130f'}
+    ];
+
+    function setExpression(name, duration=0) {
+      stage.className = name || '';
+      state.expression = name || '';
+      if (duration) setTimeout(() => { if (state.expression === name) setExpression(''); }, duration);
+    }
+    function setStatus(text, duration=0) {
+      const el=$('#status'); el.textContent=text || ''; clearTimeout(state.statusTimer);
+      if (duration) state.statusTimer=setTimeout(()=>{ el.textContent=''; if(state.expression==='thinking'||state.expression==='searching')setExpression(''); }, duration);
+    }
+    function caption(text, duration=2200) {
+      const el=$('#caption'); el.textContent=text || ''; el.classList.toggle('show',!!text); clearTimeout(state.captionTimer);
+      if (text && duration) state.captionTimer=setTimeout(()=>{el.classList.remove('show');},duration);
+    }
+    function say(text, options={}) {
+      if (!('speechSynthesis' in window) || !text) return Promise.resolve();
+      speechSynthesis.cancel(); state.speaking=true;
+      return new Promise(resolve=>{
+        const u=new SpeechSynthesisUtterance(text); u.lang='ko-KR'; u.pitch=options.pitch??state.pitch; u.rate=options.rate??state.rate; u.volume=.8;
+        const voice=state.voices.find(v=>v.name===state.selectedVoice) || state.voices.find(v=>v.lang?.toLowerCase().startsWith('ko'));
+        let finished=false;const finish=()=>{if(finished)return;finished=true;state.speaking=false;resolve();};
+        if(voice)u.voice=voice;
+        u.onend=finish; u.onerror=finish; speechSynthesis.speak(u);
+      });
+    }
+    let audioCtx;
+    function chirp(kind='coo') {
+      if(!state.soundEnabled) return;
+      try {
+        audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+        if(audioCtx.state==='suspended')audioCtx.resume();
+        const now=audioCtx.currentTime, osc=audioCtx.createOscillator(), gain=audioCtx.createGain(), filter=audioCtx.createBiquadFilter();
+        osc.type=kind==='bonk'?'triangle':'sine'; filter.type='lowpass'; filter.frequency.value=kind==='bonk'?760:1800;
+        const pitch=kind==='wake'?540:kind==='bonk'?240:kind==='spin'?420:350;
+        osc.frequency.setValueAtTime(pitch,now); osc.frequency.exponentialRampToValueAtTime(kind==='wake'?810:kind==='bonk'?105:kind==='spin'?220:690,now+.42);
+        gain.gain.setValueAtTime(.0001,now); gain.gain.exponentialRampToValueAtTime(.055,now+.035); gain.gain.exponentialRampToValueAtTime(.0001,now+.62);
+        osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.65);
+      } catch {}
+    }
+    function robotCoo() { chirp('coo'); if(state.soundEnabled) say('우아아…',{pitch:.82,rate:.78}); }
+    function setMessage(text, error=false, success=false) {
+      const el=$('#status-message'); if(!el)return; el.textContent=text||''; el.className=`status-message${error?' error':''}${success?' success':''}`;
+    }
+    function back() {
+      stopCamera(); stopWakeSetup();
+      if(state.page==='enroll'){closeEnrollment();return;}
+      if(state.page==='reminder'){shade.classList.remove('open');enterHome();setStatus('');return;}
+      if(state.page==='settings'){settings.classList.remove('open');enterHome();return;}
+      if(state.page==='home'){settings.classList.remove('open');return;}
+      const next=state.page==='enroll'?'home':state.page==='reminder'?'home':state.page==='account'?'settings':state.page==='people'?'settings':'settings';
+      renderPage(next);
+    }
+    $$('[data-back]').forEach(b=>b.addEventListener('click', back));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(settings.classList.contains('open')||shade.classList.contains('open')))back();});
+
+    function renderPage(name) {
+      if(name!=='home'&&state.recognitionActive&&!state.wakeSetup){state.pauseRecognition=true;try{state.recognition.stop();}catch{}}
+      if(name!=='home'&&state.faceRecognitionActive)stopFaceRecognition();
+      state.page=name; settings.classList.add('open'); shade.classList.remove('open');
+      const titles={settings:'설정',people:'사람 정보',eye:'눈의 색',background:'배경색',handsfree:'핸즈프리 반응',voice:'목소리',wake:'핸즈프리 목소리 설정',account:'계정'};
+      pageTitle.textContent=titles[name]||'설정'; pageContent.innerHTML='';
+      const root=document.createElement('div'); pageContent.append(root);
+      if(name==='settings') renderSettings(root);
+      if(name==='people') renderPeople(root);
+      if(name==='eye') renderColor(root,'eye');
+      if(name==='background') renderColor(root,'background');
+      if(name==='handsfree') renderHandsfree(root);
+      if(name==='voice') renderVoice(root);
+      if(name==='wake') renderWake(root);
+      if(name==='account') renderAccount(root);
+    }
+    function renderSettings(root) {
+      root.innerHTML=`<p class="section-label">Lumen</p><nav class="settings-list" aria-label="Lumen 설정">
+        <button class="setting-row" data-page="people">사람 정보 <span class="row-note" id="people-count"></span></button>
+        <button class="setting-row" data-page="eye">눈의 색</button>
+        <button class="setting-row" data-page="background">배경색</button>
+        <button class="setting-row" data-page="handsfree">핸즈프리 반응</button>
+        <button class="setting-row" data-page="voice">목소리</button>
+        <button class="setting-row" data-page="wake">핸즈프리 목소리 설정</button>
+      </nav><p class="section-label">계정</p><nav class="settings-list">
+        <button class="setting-row" data-page="account" id="account-row">로그인 <span class="row-note" id="account-note"></span></button>
+        <button class="setting-row" data-action="logout">로그아웃</button>
+        <button class="setting-row" data-action="delete-account">계정 삭제</button>
+      </nav>`;
+      $('#people-count',root).textContent=`${people().length} / 20`;
+      $('#account-note',root).textContent=state.auth?.currentUser?.email||'';
+      $$('[data-page]',root).forEach(b=>b.addEventListener('click',()=>renderPage(b.dataset.page)));
+      $('[data-action="logout"]',root).addEventListener('click',logout);
+      $('[data-action="delete-account"]',root).addEventListener('click',deleteAccount);
+    }
+    function renderPeople(root) {
+      const saved=people();
+      const faceOn=pref('faceRecognition',false);
+      root.innerHTML=`<div class="card"><p class="subtle">이름과 얼굴 특징을 이 기기에 저장해요. 최대 20명까지 기억할 수 있어요. 등록할 사람에게 먼저 알려주세요.</p><button class="button primary" id="add-face" ${saved.length>=20?'disabled':''}>얼굴 익히기</button><div class="people-list" id="people-list"></div></div><div class="card"><div class="toggle-row"><span>얼굴 알아보기</span><button class="switch ${faceOn?'on':''}" id="face-switch" role="switch" aria-checked="${faceOn}" aria-label="얼굴 알아보기"></button></div><p class="subtle">카메라 영상은 브라우저 안에서 비교하고, 사진과 얼굴 특징은 이 기기에만 저장해요.</p><p id="face-message" class="status-message">${escapeHtml(state.faceMessage|| (faceOn?'카메라로 얼굴을 알아보고 있어요.':''))}</p></div>`;
+      $('#add-face',root).addEventListener('click',()=>openEnrollment('people'));
+      $('#face-switch',root).addEventListener('click',async()=>{const next=!pref('faceRecognition',false);localSet('lumen.pref.faceRecognition',next);if(next){const ok=await startFaceRecognition();if(!ok)localSet('lumen.pref.faceRecognition',false);}else{stopFaceRecognition();state.faceMessage='';}renderPage('people');});
+      const list=$('#people-list',root);
+      saved.forEach((person,index)=>{
+        const row=document.createElement('div');row.className='person';row.innerHTML=`<img alt="${escapeHtml(person.name)}의 저장된 얼굴" src="${person.image}"><span>${escapeHtml(person.name)}</span><button type="button" aria-label="${escapeHtml(person.name)} 삭제">삭제</button>`;
+        $('button',row).addEventListener('click',()=>{const next=people();next.splice(index,1);localSet(peopleKey(),next);if(!next.some(p=>p.embedding))stopFaceRecognition();renderPage('people');});list.append(row);
+      });
+    }
+    function renderColor(root,type) {
+      const isEye=type==='eye', key=isEye?'eye':'background', values=isEye?eyeColors:bgColors, selected=pref(key,values[0].value);
+      root.innerHTML=`<p class="subtle">${isEye?'눈의 색과 간격, 기울기를 조절해 주세요.':'대기 화면의 배경색을 골라주세요.'}</p><div class="swatches" role="group" aria-label="${isEye?'눈 색상':'배경 색상'}"></div><p id="color-name" class="subtle"></p>${isEye?`<div class="card"><div class="range-row"><label for="eye-gap"><span>두 눈의 간격</span><span id="gap-value"></span></label><input id="eye-gap" type="range" min="30" max="110" step="2" value="${pref('eyeGap',58)}"></div><div class="range-row"><label for="eye-tilt"><span>기울기</span><span id="tilt-value"></span></label><input id="eye-tilt" type="range" min="-14" max="14" step="1" value="${pref('eyeTilt',0)}"></div></div>`:''}`;
+      const box=$('.swatches',root), label=$('#color-name',root);
+      values.forEach(item=>{const b=document.createElement('button');b.className=`swatch${type==='background'?' bg-swatch':''}${item.value===selected?' selected':''}`;b.title=item.name;b.setAttribute('aria-label',item.name);b.style.background=item.value;b.addEventListener('click',()=>{localSet(`lumen.pref.${key}`,item.value);applyColors();renderPage(type);});box.append(b);});
+      label.textContent=values.find(v=>v.value===selected)?.name||values[0].name;
+      if(isEye){const gap=$('#eye-gap',root),tilt=$('#eye-tilt',root),gapValue=$('#gap-value',root),tiltValue=$('#tilt-value',root);const update=()=>{localSet('lumen.pref.eyeGap',Number(gap.value));localSet('lumen.pref.eyeTilt',Number(tilt.value));document.documentElement.style.setProperty('--gap',`${gap.value}px`);document.documentElement.style.setProperty('--tilt',`${tilt.value}deg`);gapValue.textContent=`${gap.value} px`;tiltValue.textContent=`${tilt.value}°`;};gap.addEventListener('input',update);tilt.addEventListener('input',update);update();}
+    }
+    function renderHandsfree(root) {
+      const active=pref('handsfree',false), tones=pref('wakeSound',true);
+      root.innerHTML=`<p class="subtle">“Hey Lumen”을 부르면 눈을 크게 뜨고 듣기 시작해요.</p><div class="card"><div class="toggle-row"><span>핸즈프리 반응</span><button class="switch ${active?'on':''}" id="handsfree-switch" role="switch" aria-checked="${active}" aria-label="핸즈프리 반응"></button></div><div class="toggle-row"><span>인식음</span><button class="switch ${tones?'on':''}" id="tone-switch" role="switch" aria-checked="${tones}" aria-label="인식음"></button></div><p id="handsfree-message" class="status-message"></p></div><p class="subtle">마이크 권한을 허용하면 브라우저가 깨어 있는 동안 호출어를 기다려요.</p>`;
+      $('#handsfree-switch',root).addEventListener('click',async()=>{const next=!pref('handsfree',false);if(next){if(!navigator.mediaDevices?.getUserMedia||!(window.SpeechRecognition||window.webkitSpeechRecognition)){setMessage('음성 인식을 지원하는 브라우저와 마이크가 필요해요.',true);return;}chirp('wake');try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());localSet('lumen.pref.handsfree',true);}catch{setMessage('마이크 권한을 허용해 주세요.',true);return;}}else{stopWake();}renderPage('handsfree');});
+      $('#tone-switch',root).addEventListener('click',()=>{localSet('lumen.pref.wakeSound',!pref('wakeSound',true));state.recognitionSound=pref('wakeSound',true);renderPage('handsfree');});
+      if(!('SpeechRecognition'in window||'webkitSpeechRecognition'in window))$('#handsfree-message',root).textContent='이 브라우저는 음성 인식을 지원하지 않아요. 최신 Chrome에서 열어주세요.';
+      else $('#handsfree-message',root).textContent=active?'켜져 있어요.':'꺼져 있어요.';
+    }
+    function renderVoice(root) {
+      const choices=state.voices;
+      root.innerHTML=`<p class="subtle">기계음은 낮게 섞고, 말투는 부드럽게 유지해요.</p><div class="card"><label for="voice-select" class="section-label">음성</label><select id="voice-select" class="field"><option value="">기본 한국어 음성</option></select><div class="range-row"><label for="pitch"><span>기계 톤</span><span id="pitch-value"></span></label><input id="pitch" type="range" min="0.82" max="1.42" step="0.02" value="${state.pitch}"></div><div class="range-row"><label for="rate"><span>말하기 속도</span><span id="rate-value"></span></label><input id="rate" type="range" min="0.78" max="1.12" step="0.02" value="${state.rate}"></div><div class="toggle-row"><span>작은 기계 소리</span><button class="switch ${state.soundEnabled?'on':''}" id="sound-switch" role="switch" aria-checked="${state.soundEnabled}"></button></div><div class="button-row"><button class="button" id="voice-preview">목소리 들어보기</button></div></div>`;
+      const select=$('#voice-select',root);choices.filter(v=>v.lang?.toLowerCase().startsWith('ko')).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name;select.append(o);});select.value=state.selectedVoice;
+      $('#pitch',root).addEventListener('input',e=>{state.pitch=Number(e.target.value);localSet('lumen.pref.pitch',state.pitch);$('#pitch-value',root).textContent=state.pitch.toFixed(2);});
+      $('#rate',root).addEventListener('input',e=>{state.rate=Number(e.target.value);localSet('lumen.pref.rate',state.rate);$('#rate-value',root).textContent=state.rate.toFixed(2);});
+      $('#pitch-value',root).textContent=state.pitch.toFixed(2);$('#rate-value',root).textContent=state.rate.toFixed(2);
+      select.addEventListener('change',()=>{state.selectedVoice=select.value;localSet('lumen.pref.voice',state.selectedVoice);});
+      $('#sound-switch',root).addEventListener('click',()=>{state.soundEnabled=!state.soundEnabled;localSet('lumen.pref.sound',state.soundEnabled);renderPage('voice');});
+      $('#voice-preview',root).addEventListener('click',()=>{chirp('coo');say('안녕. 나는 루멘이야.');});
+    }
+    function renderWake(root) {
+      root.innerHTML=`<p class="subtle">핸즈프리 목소리 설정</p><div class="card"><p>“Hey Lumen”을 10번 말해 주세요. 브라우저가 들은 확신도를 바탕으로 호출 민감도를 맞춰요.</p><div class="meter" id="wake-meter">${Array.from({length:10},(_,i)=>`<span class="${i<state.wakeCount?'done':''}"></span>`).join('')}</div><p class="subtle" id="wake-count">${state.wakeCount} / 10</p><div class="button-row"><button class="button primary" id="wake-start">${state.wakeSetup?'듣는 중…':'설정 시작'}</button><button class="button quiet" id="wake-reset">다시 시작</button></div><p id="wake-message" class="status-message"></p></div><p class="subtle">호출어 확인은 브라우저 음성 인식 기능에 따라 달라져요.</p>`;
+      $('#wake-start',root).addEventListener('click',()=>state.wakeSetup?stopWakeSetup():startWakeSetup());
+      $('#wake-reset',root).addEventListener('click',()=>{state.wakeCount=0;state.wakeConfidenceSamples=[];state.wakeConfidenceThreshold=0;localSet('lumen.pref.wakeCount',0);localSet('lumen.pref.wakeThreshold',0);stopWakeSetup();renderPage('wake');});
+      if(state.wakeCount>=10)$('#wake-message',root).textContent='설정이 끝났어요. 이제 호출어를 들으면 반응해요.';
+    }
+    function renderAccount(root) {
+      const user=state.auth?.currentUser;
+      root.innerHTML=`<div class="card"><p class="subtle" id="auth-summary">${user?`로그인됨 · ${escapeHtml(user.email||user.displayName||'Apple 계정')}`:'Firebase 계정으로 로그인해요.'}</p><div class="form-stack" id="auth-form" ${user?'hidden':''}><input class="field" id="auth-email" type="email" autocomplete="email" placeholder="이메일"><input class="field" id="auth-password" type="password" autocomplete="current-password" placeholder="비밀번호"><div class="button-row"><button class="button primary" id="auth-submit">로그인</button><button class="button" id="auth-mode">계정 만들기</button></div><button class="button quiet" id="auth-reset">비밀번호 재설정 이메일 보내기</button><button class="button quiet" id="apple-login">Apple로 계속하기</button><p class="subtle">새 계정은 이메일 인증 후 로그인할 수 있어요. 얼굴 기억 정보는 계정과 동기화되지 않고 이 브라우저에만 저장돼요.</p></div><div class="button-row" id="auth-actions" ${user?'':'hidden'}><button class="button danger" id="auth-signout">로그아웃</button></div><p id="auth-message" class="status-message"></p></div><details class="card"><summary>Firebase 연결 설정</summary><p class="subtle">웹 앱 설정값은 공개 식별자이며 비밀번호가 아니에요. 서비스 계정 키나 비밀번호는 여기에 넣지 마세요.</p><div class="form-stack"><input class="field" id="fb-apiKey" placeholder="apiKey"><input class="field" id="fb-authDomain" placeholder="authDomain"><input class="field" id="fb-projectId" placeholder="projectId"><input class="field" id="fb-appId" placeholder="appId"><button class="button" id="fb-connect">Firebase 연결</button></div></details>`;
+      $('#auth-submit',root)?.addEventListener('click',firebaseEmailAuth);
+      $('#auth-mode',root)?.addEventListener('click',()=>{state.emailMode=state.emailMode==='signin'?'signup':'signin';$('#auth-submit',root).textContent=state.emailMode==='signin'?'로그인':'계정 만들기';$('#auth-mode',root).textContent=state.emailMode==='signin'?'계정 만들기':'로그인으로 돌아가기';});
+      $('#apple-login',root)?.addEventListener('click',firebaseAppleAuth);
+      $('#auth-reset',root)?.addEventListener('click',firebasePasswordReset);
+      $('#auth-signout',root)?.addEventListener('click',logout);
+      $('#fb-connect',root)?.addEventListener('click',connectFirebase);
+      const saved=state.firebaseConfig||{};
+      ['apiKey','authDomain','projectId','appId'].forEach(key=>{const input=$(`#fb-${key}`,root);if(input)input.value=saved[key]||'';});
+      if(!user&&!state.firebaseConfig&&!window.LUMEN_FIREBASE_CONFIG)$('#auth-message',root).textContent='Firebase 웹 앱 설정을 한 번 연결해 주세요.';
+    }
+    function escapeHtml(text='') { return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function applyColors() {
+      const eye=pref('eye',eyeColors[0].value), bg=pref('background',bgColors[0].value);
+      document.documentElement.style.setProperty('--eye',eye);document.documentElement.style.setProperty('--eye-rgb',hexRgb(eye));document.documentElement.style.setProperty('--bg',bg);
+      document.documentElement.style.setProperty('--gap',`${pref('eyeGap',58)}px`);document.documentElement.style.setProperty('--tilt',`${pref('eyeTilt',0)}deg`);
+    }
+    function hexRgb(hex) { const s=hex.replace('#',''); return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)).join(','); }
+
+    let enrollmentStream;
+    async function openEnrollment(returnPage='home') {
+      if(state.faceRecognitionActive)stopFaceRecognition();
+      if(state.recognitionActive&&!state.wakeSetup){state.pauseRecognition=true;try{state.recognition.stop();}catch{}}
+      state.returnPage=returnPage;state.page='enroll';shade.innerHTML=`<div class="dialog"><header class="topbar"><button class="back" id="enroll-back" aria-label="뒤로">‹</button><h1>얼굴 익히기</h1><span></span></header><video class="camera" id="camera-preview" autoplay muted playsinline></video><div class="form-stack"><input id="person-name" class="field" maxlength="32" placeholder="이름을 입력해 주세요" autocomplete="off"><button id="enroll-save" class="button primary">확인</button></div><p id="enroll-message" class="status-message">카메라를 준비하고 있어요.</p></div>`;
+      shade.classList.add('open');$('#enroll-back').addEventListener('click',closeEnrollment);$('#enroll-save').addEventListener('click',saveFace);
+      try { enrollmentStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});$('#camera-preview').srcObject=enrollmentStream;$('#enroll-message').textContent='얼굴이 화면 안에 보이도록 맞춰주세요.'; }
+      catch { $('#enroll-message').textContent='카메라 권한이 필요해요. 권한을 허용한 뒤 다시 열어주세요.';$('#enroll-message').classList.add('error'); }
+      setExpression('listening');
+    }
+    function stopCamera(){if(enrollmentStream){enrollmentStream.getTracks().forEach(t=>t.stop());enrollmentStream=null;}}
+    function closeEnrollment(){stopCamera();shade.classList.remove('open');setExpression('');if(state.returnPage==='people'){renderPage('people');return;}enterHome();}
+    async function saveFace() {
+      const name=$('#person-name')?.value.trim(), video=$('#camera-preview');
+      if(!name){$('#enroll-message').textContent='이름을 입력해 주세요.';$('#enroll-message').classList.add('error');return;}
+      if(!video?.videoWidth){$('#enroll-message').textContent='카메라 화면이 준비되지 않았어요.';$('#enroll-message').classList.add('error');return;}
+      const list=people();if(list.length>=20){$('#enroll-message').textContent='기억할 수 있는 얼굴은 20개까지예요.';return;}
+      $('#enroll-message').textContent='얼굴 특징을 익히고 있어요.';$('#enroll-message').classList.remove('error');$('#enroll-save').disabled=true;
+      let embedding;
+      try { const human=await getHuman();const result=await human.detect(video);if(!result.face?.[0]?.embedding?.length)throw new Error('얼굴이 잘 보이도록 카메라를 맞춰주세요.');embedding=Array.from(result.face[0].embedding); }
+      catch(e){$('#enroll-message').textContent=e.message||'얼굴 모델을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';$('#enroll-message').classList.add('error');$('#enroll-save').disabled=false;return;}
+      const canvas=document.createElement('canvas');canvas.width=320;canvas.height=Math.round(320*video.videoHeight/video.videoWidth);canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      const image=canvas.toDataURL('image/jpeg',.72);list.push({name,image,embedding,createdAt:Date.now()});localSet(peopleKey(),list);localSet('lumen.pref.faceRecognition',true);
+      stopCamera();shade.classList.remove('open');settings.classList.remove('open');enterHome();setExpression('smile',1500);caption(`${name}, 기억할게.`);chirp('coo');setStatus('Reminding...');say(`${name}, 기억할게.`).finally(()=>setStatus(''));
+    }
+    function askRemember() { caption('이름을 알려줘.');say('이름을 알려줘.');openEnrollment('home'); }
+
+    async function getHuman() {
+      if(state.human)return state.human;
+      if(state.humanPromise)return state.humanPromise;
+      state.humanPromise=(async()=>{
+        const H=await import('https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/dist/human.esm.js');
+        const human=new H.Human({
+          backend:'webgl', modelBasePath:'https://vladmandic.github.io/human-models/models/', cacheModels:true, debug:false,
+          face:{enabled:true,detector:{rotation:true,return:true,maxDetected:1,minConfidence:.25},mesh:{enabled:true},description:{enabled:true},attention:{enabled:false},iris:{enabled:false},emotion:{enabled:false}},
+          body:{enabled:false},hand:{enabled:false},object:{enabled:false},segmentation:{enabled:false},gesture:{enabled:false},
+        });
+        await human.load();await human.warmup();state.human=human;return human;
+      })();
+      try{return await state.humanPromise;}catch(e){state.humanPromise=null;throw e;}
+    }
+    async function startFaceRecognition() {
+      if(state.faceRecognitionActive)return true;
+      const saved=people().filter(p=>Array.isArray(p.embedding));if(!saved.length){state.faceMessage='먼저 기억할 얼굴을 등록해 주세요.';return false;}
+      try {
+        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:480},height:{ideal:360}},audio:false});
+        const video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=stream;await video.play();
+        await getHuman();state.recognitionStream=stream;state.recognitionVideo=video;state.faceRecognitionActive=true;state.faceMessage='';
+        state.faceLoopTimer=setInterval(recognizeCurrentFace,1800);return true;
+      } catch(e) {stopFaceRecognition();state.faceMessage=e.name==='NotAllowedError'?'얼굴을 알아보려면 카메라 권한을 허용해 주세요.':'얼굴 인식을 시작하지 못했어요.';return false;}
+    }
+    function stopFaceRecognition() {
+      clearInterval(state.faceLoopTimer);state.faceLoopTimer=0;state.faceLoopBusy=false;state.faceRecognitionActive=false;
+      if(state.recognitionStream){state.recognitionStream.getTracks().forEach(t=>t.stop());state.recognitionStream=null;}
+      if(state.recognitionVideo){state.recognitionVideo.srcObject=null;state.recognitionVideo=null;}
+    }
+    async function recognizeCurrentFace() {
+      if(state.faceLoopBusy||!state.faceRecognitionActive||state.page!=='home'||shade.classList.contains('open')||settings.classList.contains('open'))return;
+      state.faceLoopBusy=true;
+      try {
+        const human=state.human,result=await human.detect(state.recognitionVideo),face=result.face?.[0];
+        if(!face?.embedding?.length){state.faceMatchCandidate='';state.faceMatchCount=0;return;}
+        const db=people().filter(p=>Array.isArray(p.embedding));if(!db.length)return;
+        const best=human.match.find(Array.from(face.embedding),db.map(p=>p.embedding));
+        if(!best||best.similarity<.58){state.faceMatchCandidate='';state.faceMatchCount=0;return;}
+        const person=db[best.index];if(!person)return;
+        if(state.faceMatchCandidate===person.name)state.faceMatchCount++;else{state.faceMatchCandidate=person.name;state.faceMatchCount=1;}
+        const now=Date.now();if(state.faceMatchCount>=2&&(state.lastFaceGreeting.id!==person.name||now-state.lastFaceGreeting.at>45000)){
+          state.lastFaceGreeting={id:person.name,at:now};setExpression('smile',1900);setStatus('Reminding...');caption(`안녕, ${person.name}.`,2400);chirp('coo');say(`안녕, ${person.name}.`).finally(()=>setStatus(''));
+        }
+      } catch {} finally {state.faceLoopBusy=false;}
+    }
+
+    async function ensureFirebase() {
+      if(state.auth&&state.authFns)return true;
+      const config=state.firebaseConfig||window.LUMEN_FIREBASE_CONFIG;
+      if(!config?.apiKey||!config?.authDomain||!config?.projectId||!config?.appId)throw new Error('Firebase 웹 앱 설정이 필요해요. 연결 설정을 먼저 입력해 주세요.');
+      const version='13.4.0';
+      const [appModule,authModule]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${version}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${version}/firebase-auth.js`)]);
+      const app=appModule.getApps().find(a=>a.name==='lumen')||appModule.initializeApp(config,'lumen');
+      state.firebaseApp=app;state.auth=authModule.getAuth(app);state.authFns=authModule;
+      await authModule.setPersistence(state.auth,authModule.browserSessionPersistence);
+      authModule.onAuthStateChanged(state.auth,()=>{if(state.page==='account')renderPage('account');});
+      return true;
+    }
+    async function connectFirebase() {
+      const c={apiKey:$('#fb-apiKey')?.value.trim(),authDomain:$('#fb-authDomain')?.value.trim(),projectId:$('#fb-projectId')?.value.trim(),appId:$('#fb-appId')?.value.trim()};
+      state.firebaseConfig=c;localSet('lumen.firebaseConfig',c);
+      try{await ensureFirebase();setMessage('Firebase에 연결됐어요.',false,true);}catch(e){setMessage(e.message||'Firebase에 연결하지 못했어요.',true);}
+    }
+    async function firebaseEmailAuth() {
+      const email=$('#auth-email')?.value.trim(), password=$('#auth-password')?.value;
+      if(!email||!password){setMessage('이메일과 비밀번호를 입력해 주세요.',true);return;}
+      try{await ensureFirebase();const f=state.authFns;
+        if(state.emailMode==='signup'){
+          if(password.length<12)throw new Error('비밀번호는 12자 이상으로 만들어 주세요.');
+          const cred=await f.createUserWithEmailAndPassword(state.auth,email,password);
+          await f.sendEmailVerification(cred.user);
+          await f.signOut(state.auth);
+          renderPage('account');
+          setMessage('인증 이메일을 보냈어요. 이메일을 확인한 뒤 로그인해 주세요.',false,true);
+          return;
+        }
+        const cred=await f.signInWithEmailAndPassword(state.auth,email,password);
+        if(!cred.user.emailVerified){await f.signOut(state.auth);throw new Error('이메일 인증을 마친 뒤 로그인해 주세요. 받은편지함을 확인해 주세요.');}
+        setMessage('로그인됐어요.',false,true);renderPage('account');
+      }
+      catch(e){setMessage(firebaseError(e),true);}
+    }
+    async function firebasePasswordReset(){
+      const email=$('#auth-email')?.value.trim();
+      if(!email){setMessage('먼저 이메일 주소를 입력해 주세요.',true);return;}
+      try{await ensureFirebase();await state.authFns.sendPasswordResetEmail(state.auth,email);setMessage('비밀번호 재설정 안내를 보냈어요. 받은편지함을 확인해 주세요.',false,true);}
+      catch(e){setMessage(firebaseError(e),true);}
+    }
+    async function firebaseAppleAuth() {
+      try{await ensureFirebase();const f=state.authFns,p=new f.OAuthProvider('apple.com');p.addScope('email');p.addScope('name');const cred=await f.signInWithPopup(state.auth,p);state.auth.currentUser=cred.user;renderPage('account');}
+      catch(e){setMessage(firebaseError(e),true);}
+    }
+    function firebaseError(e){const messages={'auth/operation-not-allowed':'Firebase 콘솔에서 이 로그인 방식을 사용 설정해 주세요.','auth/popup-blocked':'브라우저에서 로그인 창을 허용해 주세요.','auth/invalid-credential':'이메일이나 비밀번호를 확인해 주세요.','auth/invalid-email':'이메일 주소 형식을 확인해 주세요.','auth/weak-password':'Firebase 비밀번호 정책에 맞는 더 긴 비밀번호를 사용해 주세요.','auth/too-many-requests':'잠시 뒤 다시 시도해 주세요.'};return messages[e?.code]||e?.message||'로그인에 실패했어요.';}
+    async function logout() {
+      try{if(state.auth)await state.authFns.signOut(state.auth);state.auth=null;state.authFns=null;settings.classList.remove('open');enterHome();setExpression('');caption('다음에 또 만나.');say('다음에 또 만나.');}catch(e){setMessage(e.message,true);}
+    }
+    async function deleteAccount() {
+      if(!state.auth?.currentUser){if(!confirm('이 기기에 저장된 얼굴 정보를 삭제할까요?'))return;localStorage.removeItem(peopleKey());renderPage('people');return;}
+      if(!confirm('계정과 연결된 기억 정보를 삭제할까요?'))return;
+      try{const uid=state.auth.currentUser.uid;await state.authFns.deleteUser(state.auth.currentUser);localStorage.removeItem(`lumen.people.${uid}`);state.auth=null;state.authFns=null;renderPage('settings');}catch(e){setMessage(firebaseError(e),true);}
+    }
+
+    function createRecognition() {
+      const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Recognition)return null;
+      const rec=new Recognition();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;
+      rec.onresult=e=>{
+        let finalText='',confidence=0;for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],sample=Number(r[0].confidence)||0;if(state.wakeSetup&&r.isFinal&&isWakePhrase(r[0].transcript)){if(sample>0)state.wakeConfidenceSamples.push(sample);state.wakeCount=Math.min(10,state.wakeCount+1);localSet('lumen.pref.wakeCount',state.wakeCount);if(state.wakeCount>=10){const samples=state.wakeConfidenceSamples;state.wakeConfidenceThreshold=samples.length?Math.max(.15,Math.min(.75,samples.reduce((a,b)=>a+b,0)/samples.length*.78)):0;localSet('lumen.pref.wakeThreshold',state.wakeConfidenceThreshold);}if(state.page==='wake')renderPage('wake');if(state.wakeCount>=10){stopWakeSetup();caption('목소리 설정을 마쳤어.');say('목소리 설정을 마쳤어.');}continue;}if(r.isFinal){finalText+=`${r[0].transcript} `;confidence=sample;}}
+        if(finalText.trim()) handleSpeech(finalText.trim(),confidence);
+      };
+      rec.onerror=e=>{if(e.error==='not-allowed'){state.recognitionActive=false;localSet('lumen.pref.handsfree',false);if(state.page==='handsfree')renderPage('handsfree');} };
+      rec.onend=()=>{state.recognitionActive=false;if(pref('handsfree',false)&&!state.wakeSetup&&!state.pauseRecognition){try{rec.start();state.recognitionActive=true;}catch{}}};
+      return rec;
+    }
+    function normalize(s=''){return s.toLowerCase().replace(/[\s.,!?~"']/g,'').replace(/lumen/g,'루멘');}
+    function isWakePhrase(s){const n=normalize(s);return n.includes('헤이루멘')||n.includes('hey루멘')||n.includes('루멘');}
+    async function startWake() {
+      if(state.recognitionActive)return true;
+      if(!navigator.mediaDevices?.getUserMedia){if(state.page==='handsfree')$('#handsfree-message').textContent='마이크를 사용할 수 있는 브라우저에서 열어주세요.';return false;}
+      try { const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());state.recognition ||=createRecognition();if(!state.recognition)throw new Error('이 브라우저는 음성 인식을 지원하지 않아요.');state.recognitionSound=pref('wakeSound',true);state.recognition.start();state.recognitionActive=true;return true; }
+      catch(e){if(state.page==='handsfree')$('#handsfree-message').textContent=e.message==='NotAllowedError'?'마이크 권한을 허용해야 해요.':e.message||'마이크를 시작하지 못했어요.';return false;}
+    }
+    function stopWake(){localSet('lumen.pref.handsfree',false);if(state.recognition){try{state.recognition.stop();}catch{}}state.recognitionActive=false;}
+    function enterHome(){state.page='home';state.pauseRecognition=false;if(pref('handsfree',false)&&!state.recognitionActive){clearTimeout(state.wakeResumeTimer);const resume=()=>{if(state.page!=='home'||!pref('handsfree',false))return;if(state.speaking){state.wakeResumeTimer=setTimeout(resume,250);return;}startWake();};state.wakeResumeTimer=setTimeout(resume,700);}if(pref('faceRecognition',false)&&people().some(p=>Array.isArray(p.embedding))&&!state.faceRecognitionActive)startFaceRecognition();}
+    async function startWakeSetup(){state.wakeSetup=true;state.recognition ||=createRecognition();if(!state.recognition){setMessage('이 브라우저는 음성 인식을 지원하지 않아요.',true);state.wakeSetup=false;return;}try{if(state.recognitionActive){try{state.recognition.stop();}catch{}await new Promise(resolve=>setTimeout(resolve,250));}const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());state.recognition.start();state.recognitionActive=true;renderPage('wake');}catch(e){state.wakeSetup=false;setMessage('마이크 권한을 허용해 주세요.',true);}}
+    function stopWakeSetup(){if(!state.wakeSetup)return;state.wakeSetup=false;if(state.recognition){try{state.recognition.stop();}catch{}}state.recognitionActive=false;}
+    function wake() { state.wakeReady=true;clearTimeout(state.wakeTimer);state.wakeTimer=setTimeout(()=>{state.wakeReady=false;if(state.expression==='listening')setExpression('');},7000);setExpression('listening');if(pref('wakeSound',true))chirp('wake');caption('Hm?!',900);say('Hm?!'); }
+    function handleSpeech(text,confidence=0) {
+      if(state.page!=='home'&&!state.wakeSetup)return;
+      const n=normalize(text);const hasWake=isWakePhrase(text);const called=hasWake||state.wakeReady;
+      if(hasWake&&confidence>0&&state.wakeConfidenceThreshold>0&&confidence<state.wakeConfidenceThreshold)return;
+      if(!called)return;
+      if(hasWake)wake();
+      const command=n.replace(/^hey루멘/,'').replace(/^헤이루멘/,'').replace(/^루멘/,'').trim();
+      if(!command)return;
+      state.wakeReady=false;clearTimeout(state.wakeTimer);
+      if(command.includes('알림')||command.includes('리마인드')||command.includes('기억나게')){openReminder();return;}
+      const remember=command.includes('기억')||command.includes('얼굴')||command.includes('remember');
+      if(remember){setTimeout(askRemember,700);return;}
+      if(command.includes('검색')||command.includes('찾아')||command.includes('search')||command.includes('find')){doSearch(text);return;}
+      const replies=['응, 듣고 있어.','응? 무슨 일이야?','Mmmmm… 생각해볼게.'];
+      setExpression('thinking');setStatus('Thinking...');say(replies[Math.floor(Math.random()*replies.length)]).finally(()=>{setStatus('');setExpression('');});
+    }
+    async function doSearch(original) {
+      const query=original.replace(/^(hey\s*lumen|헤이[\s,]*루멘|루멘)/i,'').replace(/^[\s,]+/,'').replace(/\bsearch(?:\s+for)?\b/i,'').replace(/\bfind\b/i,'').replace(/검색(?:해\s*줘|해줘|해|해봐)?[.!?。！？]*$/,'').replace(/찾아(?:봐|줘)?[.!?。！？]*$/,'').trim();
+      if(!query){caption('무엇을 검색할까?');say('무엇을 검색할까?');return;}
+      setExpression('searching');setStatus('Searching...');caption('찾아볼게.');say('찾아볼게.');
+      try {
+        const url=`https://ko.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&format=json&origin=*`;
+        const response=await fetch(url);if(!response.ok)throw new Error('검색에 연결할 수 없어요.');
+        const data=await response.json(), page=Object.values(data.query?.pages||{})[0];
+        setExpression('thinking');setStatus('Thinking...');await say('Mmmmm…');
+        if(!page){const spoken=say('찾은 내용이 없어. 다른 말로 물어봐 줘.');caption('찾은 결과가 없어.');await spoken;return;}
+        const excerpt=(page.extract||'설명 내용을 찾지 못했어.').replace(/\s+/g,' ').trim().slice(0,220);
+        caption(`${page.title} · ${excerpt}`,6000);await say(`위키백과에서 찾았어. ${excerpt}`);
+      } catch(e) {setExpression('thinking');setStatus('Thinking...');caption('검색에 연결하지 못했어.',3500);await say('검색에 연결하지 못했어.');}
+      finally {setStatus('');setExpression('');}
+    }
+    function openReminder() {
+      if(state.faceRecognitionActive)stopFaceRecognition();
+      if(state.recognitionActive&&!state.wakeSetup){state.pauseRecognition=true;try{state.recognition.stop();}catch{}}
+      state.page='reminder';shade.innerHTML=`<div class="dialog"><header class="topbar"><button class="back" id="reminder-back" aria-label="뒤로">‹</button><h1>Reminding...</h1><span></span></header><p class="subtle">무엇을 언제 기억하면 될까?</p><div class="form-stack"><input id="reminder-text" class="field" placeholder="기억할 내용"><input id="reminder-time" class="field" type="datetime-local"><button id="reminder-save" class="button primary">기억하기</button></div><p id="reminder-message" class="status-message"></p></div>`;
+      shade.classList.add('open');setStatus('Reminding...');say('무엇을 언제 기억하면 될까?');$('#reminder-back').addEventListener('click',()=>{shade.classList.remove('open');enterHome();setStatus('');});$('#reminder-save').addEventListener('click',saveReminder);
+    }
+    async function saveReminder(){const text=$('#reminder-text')?.value.trim(), when=new Date($('#reminder-time')?.value||'');if(!text||Number.isNaN(when.getTime())||when.getTime()<Date.now()){setMessage('내용과 미래 시간을 입력해 주세요.',true);return;}const reminders=localGet('lumen.reminders',[]);reminders.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,text,when:when.toISOString(),notified:false});localSet('lumen.reminders',reminders);let message='기억해 둘게. 이 브라우저를 열어두면 알림을 보낼게.';if('Notification'in window){if(Notification.permission==='default'){try{await Notification.requestPermission();}catch{}}if(Notification.permission==='granted'){scheduleReminders();message='기억해 둘게.';}}$('#reminder-message').textContent=message;$('#reminder-message').classList.add('success');caption('기억해 둘게.');say('기억해 둘게.');setTimeout(()=>{shade.classList.remove('open');enterHome();setStatus('');},900);}
+    function scheduleReminders(){if(!('Notification'in window)||Notification.permission!=='granted')return;const reminders=localGet('lumen.reminders',[]),now=Date.now();for(const item of reminders){if(item.notified||state.reminderTimers.has(item.id))continue;const due=Date.parse(item.when),wait=Math.max(0,Math.min(2147480000,due-now));const timer=setTimeout(()=>{state.reminderTimers.delete(item.id);if(Date.now()<due){scheduleReminders();return;}try{new Notification('Lumen',{body:item.text});}catch{}const latest=localGet('lumen.reminders',[]);const entry=latest.find(x=>x.id===item.id);if(entry){entry.notified=true;localSet('lumen.reminders',latest);}},wait);state.reminderTimers.set(item.id,timer);}}
+
+    let pointerStart;
+    stage.addEventListener('pointermove',e=>{if(settings.classList.contains('open')||shade.classList.contains('open'))return;const x=(e.clientX-innerWidth/2)/innerWidth,y=(e.clientY-innerHeight/2)/innerHeight;document.documentElement.style.setProperty('--look-x',`${Math.max(-24,Math.min(24,x*48))}px`);document.documentElement.style.setProperty('--look-y',`${Math.max(-12,Math.min(12,y*24))}px`);});
+    stage.addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY,time:Date.now()};});
+    stage.addEventListener('pointerup',e=>{
+      if(!pointerStart||Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>26)return;
+      const now=Date.now();state.tapTimes=state.tapTimes.filter(t=>now-t<780);state.tapTimes.push(now);pointerStart=null;
+      if(state.tapTimes.length>=3){state.tapTimes=[];setExpression('');renderPage('settings');chirp('coo');}
+      else if(state.tapTimes.length===1){setExpression('wink',500);}
+    });
+    let touchX=0,touchY=0,touchAt=0;
+    stage.addEventListener('touchstart',e=>{const t=e.touches[0];touchX=t.clientX;touchY=t.clientY;touchAt=Date.now();},{passive:true});
+    stage.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(Date.now()-touchAt<1100&&Math.hypot(t.clientX-touchX,t.clientY-touchY)>80){doShake();}},{passive:true});
+
+    function doImpact(){if(Date.now()-state.motionLast<1800)return;state.motionLast=Date.now();setStatus('');setExpression('dazed',1000);chirp('bonk');caption('Ah!!',800);say('Ah!!',{pitch:1.35,rate:1.1});setTimeout(()=>{setExpression('sad',1500);},520);setTimeout(()=>setExpression(''),2150);}
+    function doShake(){if(Date.now()-state.motionLast<2500)return;state.motionLast=Date.now();setExpression('shiver');caption('Woooahhh........',1500);chirp('spin');say('Woooahhh........',{pitch:.75,rate:.75});setTimeout(()=>{setExpression('spin',1100);},650);setTimeout(()=>setExpression('sad',1100),1850);setTimeout(()=>setExpression(''),3000);}
+    function enableSensors(){
+      if(!('DeviceMotionEvent'in window))return;
+      const listen=()=>window.addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.hypot(a.x||0,a.y||0,a.z||0);if(mag>24)doImpact();else if(mag>17&&Date.now()-state.motionLast>2300)doShake();},{passive:true});
+      if(typeof DeviceMotionEvent.requestPermission==='function'){document.addEventListener('pointerdown',async()=>{try{if(await DeviceMotionEvent.requestPermission()==='granted')listen();}catch{}},{once:true});}else listen();
+    }
+    function initVoices(){if(!('speechSynthesis'in window))return;state.voices=speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{state.voices=speechSynthesis.getVoices();if(state.page==='voice')renderPage('voice');};}
+    function init(){state.firebaseConfig=localGet('lumen.firebaseConfig',null);state.recognitionSound=pref('wakeSound',true);state.pitch=pref('pitch',1.18);state.rate=pref('rate',.96);state.selectedVoice=pref('voice','');state.soundEnabled=pref('sound',true);state.wakeCount=pref('wakeCount',0);state.wakeConfidenceThreshold=pref('wakeThreshold',0);applyColors();initVoices();enableSensors();
+      if(pref('handsfree',false))setTimeout(()=>startWake(),600);
+      if(pref('faceRecognition',false)&&people().some(p=>Array.isArray(p.embedding)))setTimeout(()=>startFaceRecognition(),900);
+      scheduleReminders();
+      window.addEventListener('beforeunload',()=>{stopCamera();stopFaceRecognition();if(state.recognition){try{state.recognition.stop();}catch{}}if('speechSynthesis'in window)speechSynthesis.cancel();});
+    }
+    init();
+  </script>
+</body>
+</html>
