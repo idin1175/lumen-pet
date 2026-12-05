@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#050607">
-  <title>Lumen</title>
+  <title>Lilo</title>
   <style>
     :root {
       color-scheme: dark;
@@ -15,9 +15,9 @@
       --muted: #777b80;
       --line: rgba(255,255,255,.10);
       --panel: rgba(17,19,21,.94);
-      --gap: 58px;
-      --eye-width: 112px;
-      --eye-height: 25px;
+      --gap: 62px;
+      --eye-width: 84px;
+      --eye-height: 108px;
       --tilt: 0deg;
       --lift: 0px;
       --look-x: 0px;
@@ -38,7 +38,7 @@
     button { color:inherit; }
     #stage {
       position:fixed; inset:0; overflow:hidden; display:grid; place-items:center;
-      background: radial-gradient(ellipse 38% 24% at 50% 48%, rgba(var(--eye-rgb),.038), transparent 75%), var(--bg);
+      background: radial-gradient(ellipse 27% 34% at 50% 48%, rgba(94,190,235,.085), transparent 76%), radial-gradient(ellipse 17% 26% at 50% 48%, rgba(var(--eye-rgb),.075), transparent 78%), var(--bg);
       user-select:none; -webkit-tap-highlight-color:transparent;
     }
     #stage::before {
@@ -57,27 +57,25 @@
     .eye {
       position:relative; display:block; width:var(--eye-width); height:var(--eye-height);
       border-radius:100% 100% 100% 100% / 68% 68% 68% 68%;
-      background:linear-gradient(180deg, color-mix(in srgb, var(--eye) 96%, white), var(--eye));
-      box-shadow:0 0 26px rgba(var(--eye-rgb),var(--glow)), 0 0 76px rgba(var(--eye-rgb),calc(var(--glow) * .30));
+      background:linear-gradient(145deg, color-mix(in srgb, var(--eye) 88%, white) 0%, var(--eye) 48%, color-mix(in srgb, var(--eye) 82%, #9be6ff) 100%);
+      box-shadow:0 0 24px rgba(var(--eye-rgb),var(--glow)), 0 0 64px rgba(var(--eye-rgb),calc(var(--glow) * .38)), 0 12px 38px rgba(85,174,222,.13), inset 0 1px 4px rgba(255,255,255,.52);
       transform:rotate(var(--tilt)) scaleY(var(--squash,1));
       transition:width .42s cubic-bezier(.2,.8,.2,1), height .42s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1), border-radius .32s ease, opacity .12s ease, background .3s ease;
       will-change:transform,width,height;
       animation:soft-glow 7s ease-in-out infinite alternate;
     }
-    .eye::after { content:""; position:absolute; inset:2px 9px auto; height:1px; border-radius:50%; background:rgba(255,255,255,.58); opacity:.34; }
-    #status { position:absolute; top:calc(50% + 76px); left:0; width:100%; text-align:center; color:#33383d; font-size:12px; letter-spacing:.16em; font-weight:500; transition:opacity .25s; }
-    #caption { position:absolute; top:calc(50% + 112px); left:8%; width:84%; min-height:20px; text-align:center; color:#9da1a5; font-size:13px; letter-spacing:.03em; opacity:0; transition:opacity .25s; }
-    #caption.show { opacity:.78; }
+    .eye::after { content:""; position:absolute; inset:8px 24% auto; height:15%; border-radius:999px; background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0)); filter:blur(5px); opacity:.7; }
+    #status { position:absolute; top:calc(50% + 84px); left:0; width:100%; text-align:center; color:#4a5159; font:500 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.2em; transition:opacity .25s; }
     .tap-hint { position:absolute; bottom:calc(env(safe-area-inset-bottom) + 20px); color:rgba(255,255,255,.015); font-size:1px; pointer-events:none; }
-    .listening .eye { width:124px; height:40px; --glow:.28; }
+    .listening .eye { width:92px; height:124px; --glow:.34; }
     .thinking .eye:first-child { --squash:.82; }
     .thinking .eye:last-child { --squash:1.12; }
     .searching #face { gap:38px; transform:translate3d(calc(var(--look-x) + 5vw),calc(var(--lift) + var(--look-y)),0); }
     .searching #lens { display:block; }
-    .searching .eye:first-child { width:140px; height:53px; }
-    .searching .eye:last-child { width:87px; height:21px; opacity:.78; }
-    .smile .eye { height:17px; --squash:.7; }
-    .sad .eye { height:15px; --squash:.67; }
+    .searching .eye:first-child { width:100px; height:132px; --glow:.38; }
+    .searching .eye:last-child { width:66px; height:82px; opacity:.78; }
+    .smile .eye { height:88px; --squash:.82; }
+    .sad .eye { height:78px; --squash:.72; }
     .sad .eye:first-child { transform:rotate(7deg) scaleY(var(--squash)); }
     .sad .eye:last-child { transform:rotate(-7deg) scaleY(var(--squash)); }
     .dazed .eye:first-child { transform:rotate(-14deg) scaleY(.5); opacity:.1; }
@@ -85,7 +83,7 @@
     .dazed .eye:first-child, .dazed .eye:last-child { opacity:.015; }
     .dazed #face { animation:rebound .62s cubic-bezier(.2,.9,.25,1.14) 1; }
     .dizzy .eye { --squash:.78; }
-    .wink .eye:last-child { height:5px; --squash:.8; }
+    .wink .eye:last-child { height:18px; --squash:.8; }
     .shiver #face { animation:shiver .45s ease-in-out 3; }
     @keyframes star-orbit { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
     @keyframes shiver { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-12px)} 75%{transform:translateX(12px)} }
@@ -155,15 +153,15 @@
     .dialog .topbar { margin:0 0 18px; }
     .dialog .camera { margin-bottom:12px; }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-    @media (max-width:520px) { :root { --gap:44px; --eye-width:92px; --eye-height:21px; } #status{top:calc(50% + 64px)} #caption{top:calc(50% + 95px)} }
+    .maker-credit { margin:34px 0 8px; padding:18px 0 6px; border-top:1px solid var(--line); color:#616a72; text-align:center; font:500 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.08em; }
+    @media (max-width:520px) { :root { --gap:42px; --eye-width:69px; --eye-height:84px; } #status{top:calc(50% + 67px)} .listening .eye{width:76px;height:96px} .searching .eye:first-child{width:82px;height:104px} .searching .eye:last-child{width:54px;height:67px} }
     @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
   </style>
 </head>
 <body>
-  <main id="stage" aria-label="Lumen 대기 화면">
+  <main id="stage" aria-label="Lilo 대기 화면">
     <div id="face" aria-hidden="true"><span class="eye"></span><span class="eye"></span><span id="lens"></span></div><div id="head-stars" aria-hidden="true"><span class="head-star">✦</span><span class="head-star">✦</span><span class="head-star">✦</span></div>
     <div id="status" aria-live="polite"></div>
-    <div id="caption" aria-live="polite"></div>
     <span class="tap-hint">화면을 세 번 누르면 설정이 열립니다.</span>
   </main>
 
@@ -217,10 +215,7 @@
       const el=$('#status'); el.textContent=text || ''; clearTimeout(state.statusTimer);
       if (duration) state.statusTimer=setTimeout(()=>{ el.textContent=''; if(state.expression==='thinking'||state.expression==='searching')setExpression(''); }, duration);
     }
-    function caption(text, duration=2200) {
-      const el=$('#caption'); el.textContent=text || ''; el.classList.toggle('show',!!text); clearTimeout(state.captionTimer);
-      if (text && duration) state.captionTimer=setTimeout(()=>{el.classList.remove('show');},duration);
-    }
+    function caption() {}
     function say(text, options={}) {
       if (!('speechSynthesis' in window) || !text) return Promise.resolve();
       speechSynthesis.cancel(); state.speaking=true;
@@ -279,7 +274,7 @@
       if(name==='account') renderAccount(root);
     }
     function renderSettings(root) {
-      root.innerHTML=`<p class="section-label">Lumen</p><nav class="settings-list" aria-label="Lumen 설정">
+      root.innerHTML=`<p class="section-label">Lilo</p><nav class="settings-list" aria-label="Lilo 설정">
         <button class="setting-row" data-page="people">사람 정보 <span class="row-note" id="people-count"></span></button>
         <button class="setting-row" data-page="eye">눈의 색</button>
         <button class="setting-row" data-page="background">배경색</button>
@@ -290,7 +285,7 @@
         <button class="setting-row" data-page="account" id="account-row">로그인 <span class="row-note" id="account-note"></span></button>
         <button class="setting-row" data-action="logout">로그아웃</button>
         <button class="setting-row" data-action="delete-account">계정 삭제</button>
-      </nav>`;
+      </nav><footer class="maker-credit">Made by Codex &amp; JS</footer>`;
       $('#people-count',root).textContent=`${people().length} / 20`;
       $('#account-note',root).textContent=state.auth?.currentUser?.email||'';
       $$('[data-page]',root).forEach(b=>b.addEventListener('click',()=>renderPage(b.dataset.page)));
@@ -319,7 +314,7 @@
     }
     function renderHandsfree(root) {
       const active=pref('handsfree',false), tones=pref('wakeSound',true);
-      root.innerHTML=`<p class="subtle">“Hey Lumen”을 부르면 눈을 크게 뜨고 듣기 시작해요.</p><div class="card"><div class="toggle-row"><span>핸즈프리 반응</span><button class="switch ${active?'on':''}" id="handsfree-switch" role="switch" aria-checked="${active}" aria-label="핸즈프리 반응"></button></div><div class="toggle-row"><span>인식음</span><button class="switch ${tones?'on':''}" id="tone-switch" role="switch" aria-checked="${tones}" aria-label="인식음"></button></div><p id="handsfree-message" class="status-message"></p></div><p class="subtle">마이크 권한을 허용하면 브라우저가 깨어 있는 동안 호출어를 기다려요.</p>`;
+      root.innerHTML=`<p class="subtle">Hi Lilo · Hey Lilo · 하이 라일로 · 헤이 라일로 중 하나를 부르면 눈을 크게 뜨고 듣기 시작해요.</p><div class="card"><div class="toggle-row"><span>핸즈프리 반응</span><button class="switch ${active?'on':''}" id="handsfree-switch" role="switch" aria-checked="${active}" aria-label="핸즈프리 반응"></button></div><div class="toggle-row"><span>인식음</span><button class="switch ${tones?'on':''}" id="tone-switch" role="switch" aria-checked="${tones}" aria-label="인식음"></button></div><p id="handsfree-message" class="status-message"></p></div><p class="subtle">마이크 권한을 허용하면 브라우저가 깨어 있는 동안 호출어를 기다려요.</p>`;
       $('#handsfree-switch',root).addEventListener('click',async()=>{const next=!pref('handsfree',false);if(next){if(!navigator.mediaDevices?.getUserMedia||!(window.SpeechRecognition||window.webkitSpeechRecognition)){setMessage('음성 인식을 지원하는 브라우저와 마이크가 필요해요.',true);return;}chirp('wake');try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());localSet('lumen.pref.handsfree',true);}catch{setMessage('마이크 권한을 허용해 주세요.',true);return;}}else{stopWake();}renderPage('handsfree');});
       $('#tone-switch',root).addEventListener('click',()=>{localSet('lumen.pref.wakeSound',!pref('wakeSound',true));state.recognitionSound=pref('wakeSound',true);renderPage('handsfree');});
       if(!('SpeechRecognition'in window||'webkitSpeechRecognition'in window))$('#handsfree-message',root).textContent='이 브라우저는 음성 인식을 지원하지 않아요. 최신 Chrome에서 열어주세요.';
@@ -327,17 +322,17 @@
     }
     function renderVoice(root) {
       const choices=state.voices;
-      root.innerHTML=`<p class="subtle">기계음은 낮게 섞고, 말투는 부드럽게 유지해요.</p><div class="card"><label for="voice-select" class="section-label">음성</label><select id="voice-select" class="field"><option value="">기본 한국어 음성</option></select><div class="range-row"><label for="pitch"><span>기계 톤</span><span id="pitch-value"></span></label><input id="pitch" type="range" min="0.82" max="1.42" step="0.02" value="${state.pitch}"></div><div class="range-row"><label for="rate"><span>말하기 속도</span><span id="rate-value"></span></label><input id="rate" type="range" min="0.78" max="1.12" step="0.02" value="${state.rate}"></div><div class="toggle-row"><span>작은 기계 소리</span><button class="switch ${state.soundEnabled?'on':''}" id="sound-switch" role="switch" aria-checked="${state.soundEnabled}"></button></div><div class="button-row"><button class="button" id="voice-preview">목소리 들어보기</button></div></div>`;
+      root.innerHTML=`<p class="subtle">높은 기계 톤을 부드럽게 섞어요.</p><div class="card"><label for="voice-select" class="section-label">음성</label><select id="voice-select" class="field"><option value="">기본 한국어 음성</option></select><div class="range-row"><label for="pitch"><span>기계 톤</span><span id="pitch-value"></span></label><input id="pitch" type="range" min="0.82" max="1.42" step="0.02" value="${state.pitch}"></div><div class="range-row"><label for="rate"><span>말하기 속도</span><span id="rate-value"></span></label><input id="rate" type="range" min="0.78" max="1.12" step="0.02" value="${state.rate}"></div><div class="toggle-row"><span>작은 기계 소리</span><button class="switch ${state.soundEnabled?'on':''}" id="sound-switch" role="switch" aria-checked="${state.soundEnabled}"></button></div><div class="button-row"><button class="button" id="voice-preview">목소리 들어보기</button></div></div>`;
       const select=$('#voice-select',root);choices.filter(v=>v.lang?.toLowerCase().startsWith('ko')).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name;select.append(o);});select.value=state.selectedVoice;
       $('#pitch',root).addEventListener('input',e=>{state.pitch=Number(e.target.value);localSet('lumen.pref.pitch',state.pitch);$('#pitch-value',root).textContent=state.pitch.toFixed(2);});
       $('#rate',root).addEventListener('input',e=>{state.rate=Number(e.target.value);localSet('lumen.pref.rate',state.rate);$('#rate-value',root).textContent=state.rate.toFixed(2);});
       $('#pitch-value',root).textContent=state.pitch.toFixed(2);$('#rate-value',root).textContent=state.rate.toFixed(2);
       select.addEventListener('change',()=>{state.selectedVoice=select.value;localSet('lumen.pref.voice',state.selectedVoice);});
       $('#sound-switch',root).addEventListener('click',()=>{state.soundEnabled=!state.soundEnabled;localSet('lumen.pref.sound',state.soundEnabled);renderPage('voice');});
-      $('#voice-preview',root).addEventListener('click',()=>{chirp('coo');say('안녕. 나는 루멘이야.');});
+      $('#voice-preview',root).addEventListener('click',()=>{chirp('coo');say('안녕. 나는 라일로야.');});
     }
     function renderWake(root) {
-      root.innerHTML=`<p class="subtle">핸즈프리 목소리 설정</p><div class="card"><p>“Hey Lumen”을 10번 말해 주세요. 브라우저가 들은 확신도를 바탕으로 호출 민감도를 맞춰요.</p><div class="meter" id="wake-meter">${Array.from({length:10},(_,i)=>`<span class="${i<state.wakeCount?'done':''}"></span>`).join('')}</div><p class="subtle" id="wake-count">${state.wakeCount} / 10</p><div class="button-row"><button class="button primary" id="wake-start">${state.wakeSetup?'듣는 중…':'설정 시작'}</button><button class="button quiet" id="wake-reset">다시 시작</button></div><p id="wake-message" class="status-message"></p></div><p class="subtle">호출어 확인은 브라우저 음성 인식 기능에 따라 달라져요.</p>`;
+      root.innerHTML=`<p class="subtle">핸즈프리 목소리 설정</p><div class="card"><p>Hi Lilo · Hey Lilo · 하이 라일로 · 헤이 라일로 중 하나를 10번 말해 주세요. 브라우저가 들은 확신도를 바탕으로 호출 민감도를 맞춰요.</p><div class="meter" id="wake-meter">${Array.from({length:10},(_,i)=>`<span class="${i<state.wakeCount?'done':''}"></span>`).join('')}</div><p class="subtle" id="wake-count">${state.wakeCount} / 10</p><div class="button-row"><button class="button primary" id="wake-start">${state.wakeSetup?'듣는 중…':'설정 시작'}</button><button class="button quiet" id="wake-reset">다시 시작</button></div><p id="wake-message" class="status-message"></p></div><p class="subtle">호출어 확인은 브라우저 음성 인식 기능에 따라 달라져요.</p>`;
       $('#wake-start',root).addEventListener('click',()=>state.wakeSetup?stopWakeSetup():startWakeSetup());
       $('#wake-reset',root).addEventListener('click',()=>{state.wakeCount=0;state.wakeConfidenceSamples=[];state.wakeConfidenceThreshold=0;localSet('lumen.pref.wakeCount',0);localSet('lumen.pref.wakeThreshold',0);stopWakeSetup();renderPage('wake');});
       if(state.wakeCount>=10)$('#wake-message',root).textContent='설정이 끝났어요. 이제 호출어를 들으면 반응해요.';
@@ -503,8 +498,8 @@
       rec.onend=()=>{state.recognitionActive=false;if(pref('handsfree',false)&&!state.wakeSetup&&!state.pauseRecognition){try{rec.start();state.recognitionActive=true;}catch{}}};
       return rec;
     }
-    function normalize(s=''){return s.toLowerCase().replace(/[\s.,!?~"']/g,'').replace(/lumen/g,'루멘');}
-    function isWakePhrase(s){const n=normalize(s);return n.includes('헤이루멘')||n.includes('hey루멘');}
+    function normalize(s=''){return s.toLowerCase().replace(/lilo/g,'라일로').replace(/[\s.,!?~"']/g,'');}
+    function isWakePhrase(s){return /^(?:hi|hey|하이|헤이)라일로/.test(normalize(s));}
     async function startWake() {
       if(state.recognitionActive)return true;
       if(!navigator.mediaDevices?.getUserMedia){if(state.page==='handsfree')$('#handsfree-message').textContent='마이크를 사용할 수 있는 브라우저에서 열어주세요.';return false;}
@@ -515,14 +510,14 @@
     function enterHome(){state.page='home';state.pauseRecognition=false;if(pref('handsfree',false)&&!state.recognitionActive){clearTimeout(state.wakeResumeTimer);const resume=()=>{if(state.page!=='home'||!pref('handsfree',false))return;if(state.speaking){state.wakeResumeTimer=setTimeout(resume,250);return;}startWake();};state.wakeResumeTimer=setTimeout(resume,700);}if(pref('faceRecognition',false)&&people().some(p=>Array.isArray(p.embedding))&&!state.faceRecognitionActive)startFaceRecognition();}
     async function startWakeSetup(){state.wakeSetup=true;state.recognition ||=createRecognition();if(!state.recognition){setMessage('이 브라우저는 음성 인식을 지원하지 않아요.',true);state.wakeSetup=false;return;}try{if(state.recognitionActive){try{state.recognition.stop();}catch{}await new Promise(resolve=>setTimeout(resolve,250));}const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());state.recognition.start();state.recognitionActive=true;renderPage('wake');}catch(e){state.wakeSetup=false;setMessage('마이크 권한을 허용해 주세요.',true);}}
     function stopWakeSetup(){if(!state.wakeSetup)return;state.wakeSetup=false;if(state.recognition){try{state.recognition.stop();}catch{}}state.recognitionActive=false;}
-    function wake() { state.wakeReady=true;clearTimeout(state.wakeTimer);state.wakeTimer=setTimeout(()=>{state.wakeReady=false;if(state.expression==='listening')setExpression('');},7000);setExpression('listening');if(pref('wakeSound',true))chirp('wake');caption('Hm?!',900);say('Hm?!'); }
+    function wake() { state.wakeReady=true;clearTimeout(state.wakeTimer);setStatus('Listening...');state.wakeTimer=setTimeout(()=>{state.wakeReady=false;if(state.expression==='listening'){setExpression('');setStatus('');}},7000);setExpression('listening');if(pref('wakeSound',true))chirp('wake');say('Hm?!'); }
     function handleSpeech(text,confidence=0) {
       if(state.page!=='home'&&!state.wakeSetup)return;
       const n=normalize(text);const hasWake=isWakePhrase(text);const called=hasWake||state.wakeReady;
       if(hasWake&&confidence>0&&state.wakeConfidenceThreshold>0&&confidence<state.wakeConfidenceThreshold)return;
       if(!called)return;
       if(hasWake)wake();
-      const command=n.replace(/^hey루멘/,'').replace(/^헤이루멘/,'').replace(/^루멘/,'').trim();
+      const command=n.replace(/^(?:hi|hey|하이|헤이)라일로/,'').trim();
       if(!command)return;
       state.wakeReady=false;clearTimeout(state.wakeTimer);
       if(command.includes('알림')||command.includes('리마인드')||command.includes('기억나게')){openReminder();return;}
@@ -533,7 +528,7 @@
       setExpression('thinking');setStatus('Thinking...');say(replies[Math.floor(Math.random()*replies.length)]).finally(()=>{setStatus('');setExpression('');});
     }
     async function doSearch(original) {
-      const query=original.replace(/^(hey\s*lumen|헤이[\s,]*루멘|루멘)/i,'').replace(/^[\s,]+/,'').replace(/\bsearch(?:\s+for)?\b/i,'').replace(/\bfind\b/i,'').replace(/검색(?:해\s*줘|해줘|해|해봐)?[.!?。！？]*$/,'').replace(/찾아(?:봐|줘)?[.!?。！？]*$/,'').trim();
+      const query=normalize(original).replace(/^(?:hi|hey|하이|헤이)라일로/,'').replace(/^[\s,]+/,'').replace(/\bsearch(?:\s+for)?\b/i,'').replace(/\bfind\b/i,'').replace(/검색(?:해\s*줘|해줘|해|해봐)?[.!?。！？]*$/,'').replace(/찾아(?:봐|줘)?[.!?。！？]*$/,'').trim();
       if(!query){caption('무엇을 검색할까?');say('무엇을 검색할까?');return;}
       setExpression('searching');setStatus('Searching...');caption('찾아볼게.');say('찾아볼게.');
       try {
@@ -554,7 +549,7 @@
       shade.classList.add('open');setStatus('Reminding...');say('무엇을 언제 기억하면 될까?');$('#reminder-back').addEventListener('click',()=>{shade.classList.remove('open');enterHome();setStatus('');});$('#reminder-save').addEventListener('click',saveReminder);
     }
     async function saveReminder(){const text=$('#reminder-text')?.value.trim(), when=new Date($('#reminder-time')?.value||'');if(!text||Number.isNaN(when.getTime())||when.getTime()<Date.now()){setMessage('내용과 미래 시간을 입력해 주세요.',true);return;}const reminders=localGet('lumen.reminders',[]);reminders.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,text,when:when.toISOString(),notified:false});localSet('lumen.reminders',reminders);let message='기억해 둘게. 이 브라우저를 열어두면 알림을 보낼게.';if('Notification'in window){if(Notification.permission==='default'){try{await Notification.requestPermission();}catch{}}if(Notification.permission==='granted'){scheduleReminders();message='기억해 둘게.';}}$('#reminder-message').textContent=message;$('#reminder-message').classList.add('success');caption('기억해 둘게.');say('기억해 둘게.');setTimeout(()=>{shade.classList.remove('open');enterHome();setStatus('');},900);}
-    function scheduleReminders(){if(!('Notification'in window)||Notification.permission!=='granted')return;const reminders=localGet('lumen.reminders',[]),now=Date.now();for(const item of reminders){if(item.notified||state.reminderTimers.has(item.id))continue;const due=Date.parse(item.when),wait=Math.max(0,Math.min(2147480000,due-now));const timer=setTimeout(()=>{state.reminderTimers.delete(item.id);if(Date.now()<due){scheduleReminders();return;}try{new Notification('Lumen',{body:item.text});}catch{}const latest=localGet('lumen.reminders',[]);const entry=latest.find(x=>x.id===item.id);if(entry){entry.notified=true;localSet('lumen.reminders',latest);}},wait);state.reminderTimers.set(item.id,timer);}}
+    function scheduleReminders(){if(!('Notification'in window)||Notification.permission!=='granted')return;const reminders=localGet('lumen.reminders',[]),now=Date.now();for(const item of reminders){if(item.notified||state.reminderTimers.has(item.id))continue;const due=Date.parse(item.when),wait=Math.max(0,Math.min(2147480000,due-now));const timer=setTimeout(()=>{state.reminderTimers.delete(item.id);if(Date.now()<due){scheduleReminders();return;}try{new Notification('Lilo',{body:item.text});}catch{}const latest=localGet('lumen.reminders',[]);const entry=latest.find(x=>x.id===item.id);if(entry){entry.notified=true;localSet('lumen.reminders',latest);}},wait);state.reminderTimers.set(item.id,timer);}}
 
     let pointerStart;
     stage.addEventListener('pointermove',e=>{if(settings.classList.contains('open')||shade.classList.contains('open'))return;const x=(e.clientX-innerWidth/2)/innerWidth,y=(e.clientY-innerHeight/2)/innerHeight;document.documentElement.style.setProperty('--look-x',`${Math.max(-24,Math.min(24,x*48))}px`);document.documentElement.style.setProperty('--look-y',`${Math.max(-12,Math.min(12,y*24))}px`);});
@@ -569,7 +564,7 @@
     stage.addEventListener('touchstart',e=>{const t=e.touches[0];touchX=t.clientX;touchY=t.clientY;touchAt=Date.now();},{passive:true});
 
     function doImpact(){if(Date.now()-state.motionLast<1800)return;state.motionLast=Date.now();setStatus('');setExpression('dazed',1000);chirp('bonk');caption('Ah!!',800);say('Ah!!',{pitch:1.35,rate:1.1});setTimeout(()=>{setExpression('sad',1500);},520);setTimeout(()=>setExpression(''),2150);}
-    function doShake(){if(Date.now()-state.motionLast<2500)return;state.motionLast=Date.now();setExpression('shiver');caption('Woooahhh........',1500);chirp('spin');say('Woooahhh........',{pitch:.75,rate:.75});setTimeout(()=>{setExpression('dizzy',2300);},450);setTimeout(()=>setExpression('sad',1100),2800);setTimeout(()=>setExpression(''),3900);}
+    function doShake(){if(Date.now()-state.motionLast<2500)return;state.motionLast=Date.now();setExpression('shiver');caption('Woooahhh........',1500);chirp('spin');say('Woooahhh........',{pitch:1.22,rate:.86});setTimeout(()=>{setExpression('dizzy',2300);},450);setTimeout(()=>setExpression('sad',1100),2800);setTimeout(()=>setExpression(''),3900);}
     function enableSensors(){
       if(!('DeviceMotionEvent'in window))return;
       let lastTurn=0;
@@ -577,7 +572,7 @@
       if(typeof DeviceMotionEvent.requestPermission==='function'){document.addEventListener('pointerdown',async()=>{try{if(await DeviceMotionEvent.requestPermission()==='granted')listen();}catch{}},{once:true});}else listen();
     }
     function initVoices(){if(!('speechSynthesis'in window))return;state.voices=speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{state.voices=speechSynthesis.getVoices();if(state.page==='voice')renderPage('voice');};}
-    function init(){state.firebaseConfig=localGet('lumen.firebaseConfig',null);state.recognitionSound=pref('wakeSound',true);state.pitch=pref('pitch',1.18);state.rate=pref('rate',.96);state.selectedVoice=pref('voice','');state.soundEnabled=pref('sound',true);state.wakeCount=pref('wakeCount',0);state.wakeConfidenceThreshold=pref('wakeThreshold',0);applyColors();initVoices();enableSensors();
+    function init(){state.firebaseConfig=localGet('lumen.firebaseConfig',null);state.recognitionSound=pref('wakeSound',true);state.pitch=Math.max(1.28,pref('pitch',1.34));state.rate=pref('rate',.96);state.selectedVoice=pref('voice','');state.soundEnabled=pref('sound',true);state.wakeCount=pref('wakeCount',0);state.wakeConfidenceThreshold=pref('wakeThreshold',0);applyColors();initVoices();enableSensors();
       if(pref('handsfree',false))setTimeout(()=>startWake(),600);
       if(pref('faceRecognition',false)&&people().some(p=>Array.isArray(p.embedding)))setTimeout(()=>startFaceRecognition(),900);
       scheduleReminders();
