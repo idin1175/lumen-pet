@@ -19,7 +19,7 @@ Kan is a full-screen web companion. The published page is `index.html`, the auth
 
 The Firebase web configuration is specific to a Firebase project. It cannot be looked up without access to that project. Do not paste a Supabase secret key, OpenAI key, or Google service-account credential into the website, GitHub files, or this chat. A parent, guardian, or school project owner should create the projects and manage any billing and secrets.
 
-1. In Firebase Console, create or choose a project, add a Web app, and copy its `apiKey`, `authDomain`, `projectId`, and `appId` from **Project settings → Your apps**. Enable Email/Password sign-in; Apple sign-in is optional and also needs Apple Developer setup.
+1. In Firebase Console, create or choose a project, add a Web app, and copy its `apiKey`, `authDomain`, `projectId`, and `appId` from **Project settings → Your apps**. Enable Google and Email/Password sign-in. Apple sign-in is optional and also needs Apple Developer setup.
 2. Register the GitHub Pages hostname in Firebase Authentication's authorized domains. Set up Firebase App Check for the Web app with reCAPTCHA Enterprise and copy its site key.
 3. In Supabase, create a project and run `supabase/schema.sql` in **SQL Editor**. Public browser roles have no access to the data tables; the schema enables RLS, and the server uses the Supabase secret key.
 4. In Google Cloud Secret Manager, create secrets named `OPENAI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY`. Grant the Firebase Functions runtime account access to those secrets. Keep the Supabase secret key on the server; it bypasses database row-level security by design.
